@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+import inspect
 import json
 import os
 import tempfile
@@ -9,7 +11,7 @@ from amazon_photos import AmazonPhotos
 from fastapi import FastAPI, File, Header, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.2.0")
+app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.3.0")
 
 STORAGE_ROOT = Path(os.getenv("STORAGE_DIR", "/tmp/aphack_storage"))
 FILES_DIR = STORAGE_ROOT / "files"
@@ -50,6 +52,12 @@ def get_amazon_client() -> AmazonPhotos:
             raise RuntimeError("Keine Amazon-Cookies in den Render-Umgebungsvariablen gesetzt.")
         _ap_client = AmazonPhotos(cookies=cookies)
     return _ap_client
+
+
+async def resolve_maybe_awaitable(value: Any) -> Any:
+    if inspect.isawaitable(value):
+        return await value
+    return value
 
 
 def load_index() -> Dict[str, Any]:
@@ -148,14 +156,20 @@ async def upload_png(
         with tempfile.TemporaryDirectory(prefix="aphack_up_") as tmp_dir:
             tmp_file = Path(tmp_dir) / filename
             tmp_file.write_bytes(content)
-            upload_res = ap.upload(str(tmp_file))
+
+            upload_call = ap.upload(str(tmp_file))
+            upload_res = await resolve_maybe_awaitable(upload_call)
+
+            # Falls upload_res selbst noch ein Coroutine-ähnliches Objekt liefert
+            if inspect.isawaitable(upload_res):
+                upload_res = await upload_res
 
         node_ids = extract_node_ids_from_result(upload_res, filename)
         if not node_ids:
             return JSONResponse(
                 status_code=502,
                 content={
-                    "detail": "AmazonPhotos.upload() hat keine Node-ID zurückgegeben (Cookies/Session oder Format prüfen)."
+                    "detail": f"AmazonPhotos.upload() hat keine Node-ID zurückgegeben. Rückgabe: {repr(upload_res)}"
                 },
             )
 
@@ -183,14 +197,15 @@ async def upload_png(
             },
         )
     except Exception as ex:
+        print(f"[ERROR] upload_png failed: {type(ex).__name__}: {ex}", flush=True)
         return JSONResponse(
             status_code=502,
-            content={"detail": f"Amazon-Upload fehlgeschlagen: {ex}"},
+            content={"detail": f"Amazon-Upload fehlgeschlagen ({type(ex).__name__}): {ex}"},
         )
 
 
 @app.get("/download/{node_id}")
-def download_png(
+async def download_png(
     node_id: str,
     authorization: Optional[str] = Header(default=None),
 ):
@@ -213,7 +228,9 @@ def download_png(
     try:
         ap = get_amazon_client()
         with tempfile.TemporaryDirectory(prefix="aphack_dl_") as tmp_dir:
-            ap.download([clean_id], target_dir=tmp_dir)
+            dl_call = ap.download([clean_id], target_dir=tmp_dir)
+            await resolve_maybe_awaitable(dl_call)
+
             matches = list(Path(tmp_dir).rglob("*.png"))
             if not matches:
                 return JSONResponse(status_code=404, content={"detail": "Datei bei Amazon nicht gefunden"})
@@ -225,7 +242,8 @@ def download_png(
             filename=download_name,
         )
     except Exception as ex:
+        print(f"[ERROR] download_png failed: {type(ex).__name__}: {ex}", flush=True)
         return JSONResponse(
             status_code=502,
-            content={"detail": f"Amazon-Download fehlgeschlagen: {ex}"},
+            content={"detail": f"Amazon-Download fehlgeschlagen ({type(ex).__name__}): {ex}"},
         )
