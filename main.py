@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, File, Header, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.6.0")
+app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.7.0")
 
 STORAGE_ROOT = Path(os.getenv("STORAGE_DIR", "/tmp/aphack_storage"))
 FILES_DIR = STORAGE_ROOT / "files"
@@ -91,15 +91,15 @@ def extract_node_ids_from_result(result: Any, filename: str) -> List[str]:
     return ids
 
 
-def _run_amazon_upload_subprocess(file_path: str, cookies: Dict[str, str]) -> Any:
+def _run_amazon_upload_subprocess(upload_dir: str, cookies: Dict[str, str]) -> Any:
     code = """
 import json, sys
 from amazon_photos import AmazonPhotos
 
 cookies = json.loads(sys.argv[1])
-path = sys.argv[2]
+upload_dir = sys.argv[2]
 ap = AmazonPhotos(cookies=cookies)
-res = ap.upload(path)
+res = ap.upload(upload_dir)
 if hasattr(res, "to_dict"):
     data = res.to_dict(orient="records")
 else:
@@ -107,7 +107,7 @@ else:
 print("__RESULT_JSON__" + json.dumps(data, default=str))
 """
     proc = subprocess.run(
-        [sys.executable, "-c", code, json.dumps(cookies), file_path],
+        [sys.executable, "-c", code, json.dumps(cookies), upload_dir],
         capture_output=True,
         text=True,
         timeout=120,
@@ -190,9 +190,11 @@ async def upload_png(
 
     try:
         with tempfile.TemporaryDirectory(prefix="aphack_up_") as tmp_dir:
-            tmp_file = Path(tmp_dir) / filename
+            upload_dir = Path(tmp_dir) / "batch"
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            tmp_file = upload_dir / filename
             tmp_file.write_bytes(content)
-            upload_res = _run_amazon_upload_subprocess(str(tmp_file), cookies)
+            upload_res = _run_amazon_upload_subprocess(str(upload_dir), cookies)
 
         node_ids = extract_node_ids_from_result(upload_res, filename)
         if not node_ids:
