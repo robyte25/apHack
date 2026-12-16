@@ -1,17 +1,16 @@
-import asyncio
 import hashlib
-import inspect
 import json
 import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from amazon_photos import AmazonPhotos
 from fastapi import FastAPI, File, Header, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.5.0")
+app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.6.0")
 
 STORAGE_ROOT = Path(os.getenv("STORAGE_DIR", "/tmp/aphack_storage"))
 FILES_DIR = STORAGE_ROOT / "files"
@@ -20,8 +19,6 @@ API_TOKEN = os.getenv("APHACK_API_TOKEN", "").strip()
 
 FILES_DIR.mkdir(parents=True, exist_ok=True)
 STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
-
-_ap_client: Optional[AmazonPhotos] = None
 
 
 def build_cookies() -> Dict[str, str]:
@@ -42,25 +39,6 @@ def build_cookies() -> Dict[str, str]:
             cookies[key] = val
 
     return cookies
-
-
-def get_amazon_client() -> AmazonPhotos:
-    global _ap_client
-    if _ap_client is None:
-        cookies = build_cookies()
-        if not cookies:
-            raise RuntimeError("Keine Amazon-Cookies in den Render-Umgebungsvariablen gesetzt.")
-        _ap_client = AmazonPhotos(cookies=cookies)
-    return _ap_client
-
-
-def _call_sync_in_clean_thread(fn, *args, **kwargs) -> Any:
-    """Führt synchrone Library-Aufrufe in einem Thread ohne aktive Event-Loop aus."""
-    asyncio.set_event_loop(None)
-    res = fn(*args, **kwargs)
-    if inspect.isawaitable(res):
-        return asyncio.run(res)
-    return res
 
 
 def load_index() -> Dict[str, Any]:
@@ -90,18 +68,13 @@ def extract_node_ids_from_result(result: Any, filename: str) -> List[str]:
     if result is None:
         return ids
 
-    if hasattr(result, "to_dict"):
-        try:
-            rows = result.to_dict(orient="records")
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
+    if isinstance(result, list):
+        for row in result:
+            if isinstance(row, dict):
                 row_name = str(row.get("name", ""))
                 nid = str(row.get("id", "")).strip()
-                if nid and (not row_name or row_name == filename or len(rows) == 1) and nid not in ids:
+                if nid and (not row_name or row_name == filename or len(result) == 1) and nid not in ids:
                     ids.append(nid)
-        except Exception:
-            pass
 
     if isinstance(result, dict):
         for k in ("id", "nodeId", "node_id"):
@@ -116,6 +89,60 @@ def extract_node_ids_from_result(result: Any, filename: str) -> List[str]:
                     ids.append(s)
 
     return ids
+
+
+def _run_amazon_upload_subprocess(file_path: str, cookies: Dict[str, str]) -> Any:
+    code = """
+import json, sys
+from amazon_photos import AmazonPhotos
+
+cookies = json.loads(sys.argv[1])
+path = sys.argv[2]
+ap = AmazonPhotos(cookies=cookies)
+res = ap.upload(path)
+if hasattr(res, "to_dict"):
+    data = res.to_dict(orient="records")
+else:
+    data = res
+print("__RESULT_JSON__" + json.dumps(data, default=str))
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", code, json.dumps(cookies), file_path],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"Subprocess exit {proc.returncode}: {err_msg}")
+
+    for line in (proc.stdout or "").splitlines():
+        if line.startswith("__RESULT_JSON__"):
+            return json.loads(line[len("__RESULT_JSON__"):])
+
+    raise RuntimeError(f"Keine Ergebniszeile im Subprocess-Output: {(proc.stdout or '').strip()}")
+
+
+def _run_amazon_download_subprocess(node_id: str, target_dir: str, cookies: Dict[str, str]) -> None:
+    code = """
+import json, sys
+from amazon_photos import AmazonPhotos
+
+cookies = json.loads(sys.argv[1])
+node_id = sys.argv[2]
+target_dir = sys.argv[3]
+ap = AmazonPhotos(cookies=cookies)
+ap.download([node_id], target_dir=target_dir)
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", code, json.dumps(cookies), node_id, target_dir],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"Subprocess exit {proc.returncode}: {err_msg}")
 
 
 @app.get("/health")
@@ -154,13 +181,18 @@ async def upload_png(
             },
         )
 
+    cookies = build_cookies()
+    if not cookies:
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Keine Amazon-Cookies in den Render-Umgebungsvariablen gesetzt."},
+        )
+
     try:
-        ap = get_amazon_client()
         with tempfile.TemporaryDirectory(prefix="aphack_up_") as tmp_dir:
             tmp_file = Path(tmp_dir) / filename
             tmp_file.write_bytes(content)
-
-            upload_res = await asyncio.to_thread(_call_sync_in_clean_thread, ap.upload, str(tmp_file))
+            upload_res = _run_amazon_upload_subprocess(str(tmp_file), cookies)
 
         node_ids = extract_node_ids_from_result(upload_res, filename)
         if not node_ids:
@@ -223,10 +255,16 @@ async def download_png(
             filename=download_name,
         )
 
+    cookies = build_cookies()
+    if not cookies:
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Keine Amazon-Cookies in den Render-Umgebungsvariablen gesetzt."},
+        )
+
     try:
-        ap = get_amazon_client()
         with tempfile.TemporaryDirectory(prefix="aphack_dl_") as tmp_dir:
-            await asyncio.to_thread(_call_sync_in_clean_thread, ap.download, [clean_id], target_dir=tmp_dir)
+            _run_amazon_download_subprocess(clean_id, tmp_dir, cookies)
 
             matches = list(Path(tmp_dir).rglob("*.png"))
             if not matches:
