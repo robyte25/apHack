@@ -11,7 +11,7 @@ from amazon_photos import AmazonPhotos
 from fastapi import FastAPI, File, Header, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.3.0")
+app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.4.0")
 
 STORAGE_ROOT = Path(os.getenv("STORAGE_DIR", "/tmp/aphack_storage"))
 FILES_DIR = STORAGE_ROOT / "files"
@@ -54,10 +54,18 @@ def get_amazon_client() -> AmazonPhotos:
     return _ap_client
 
 
-async def resolve_maybe_awaitable(value: Any) -> Any:
-    if inspect.isawaitable(value):
-        return await value
-    return value
+def _run_in_fresh_loop(fn, *args, **kwargs) -> Any:
+    """Führt einen Aufruf in einem Thread mit eigener Event-Loop aus."""
+    loop = asyncio.new_event_loop()
+    try:
+        asyncio.set_event_loop(loop)
+        res = fn(*args, **kwargs)
+        if inspect.isawaitable(res):
+            return loop.run_until_complete(res)
+        return res
+    finally:
+        asyncio.set_event_loop(None)
+        loop.close()
 
 
 def load_index() -> Dict[str, Any]:
@@ -157,12 +165,7 @@ async def upload_png(
             tmp_file = Path(tmp_dir) / filename
             tmp_file.write_bytes(content)
 
-            upload_call = ap.upload(str(tmp_file))
-            upload_res = await resolve_maybe_awaitable(upload_call)
-
-            # Falls upload_res selbst noch ein Coroutine-ähnliches Objekt liefert
-            if inspect.isawaitable(upload_res):
-                upload_res = await upload_res
+            upload_res = await asyncio.to_thread(_run_in_fresh_loop, ap.upload, str(tmp_file))
 
         node_ids = extract_node_ids_from_result(upload_res, filename)
         if not node_ids:
@@ -228,8 +231,7 @@ async def download_png(
     try:
         ap = get_amazon_client()
         with tempfile.TemporaryDirectory(prefix="aphack_dl_") as tmp_dir:
-            dl_call = ap.download([clean_id], target_dir=tmp_dir)
-            await resolve_maybe_awaitable(dl_call)
+            await asyncio.to_thread(_run_in_fresh_loop, ap.download, [clean_id], target_dir=tmp_dir)
 
             matches = list(Path(tmp_dir).rglob("*.png"))
             if not matches:
