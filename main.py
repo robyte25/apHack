@@ -10,12 +10,13 @@ from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, File, Header, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.7.0")
+app = FastAPI(title="apHack Render Backend (amazon-photos)", version="1.8.0")
 
 STORAGE_ROOT = Path(os.getenv("STORAGE_DIR", "/tmp/aphack_storage"))
 FILES_DIR = STORAGE_ROOT / "files"
 INDEX_PATH = STORAGE_ROOT / "index.json"
 API_TOKEN = os.getenv("APHACK_API_TOKEN", "").strip()
+SUBPROCESS_TIMEOUT = int(os.getenv("APHACK_SUBPROCESS_TIMEOUT", "300"))
 
 FILES_DIR.mkdir(parents=True, exist_ok=True)
 STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
@@ -91,13 +92,19 @@ def extract_node_ids_from_result(result: Any, filename: str) -> List[str]:
     return ids
 
 
+def _subprocess_env(cookies: Dict[str, str]) -> Dict[str, str]:
+    env = os.environ.copy()
+    env["APHACK_RUNTIME_COOKIES_JSON"] = json.dumps(cookies)
+    return env
+
+
 def _run_amazon_upload_subprocess(upload_dir: str, cookies: Dict[str, str]) -> Any:
     code = """
-import json, sys
+import json, os, sys
 from amazon_photos import AmazonPhotos
 
-cookies = json.loads(sys.argv[1])
-upload_dir = sys.argv[2]
+cookies = json.loads(os.environ["APHACK_RUNTIME_COOKIES_JSON"])
+upload_dir = sys.argv[1]
 ap = AmazonPhotos(cookies=cookies)
 res = ap.upload(upload_dir)
 if hasattr(res, "to_dict"):
@@ -107,10 +114,11 @@ else:
 print("__RESULT_JSON__" + json.dumps(data, default=str))
 """
     proc = subprocess.run(
-        [sys.executable, "-c", code, json.dumps(cookies), upload_dir],
+        [sys.executable, "-c", code, upload_dir],
+        env=_subprocess_env(cookies),
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     if proc.returncode != 0:
         err_msg = (proc.stderr or proc.stdout or "").strip()
@@ -125,20 +133,21 @@ print("__RESULT_JSON__" + json.dumps(data, default=str))
 
 def _run_amazon_download_subprocess(node_id: str, target_dir: str, cookies: Dict[str, str]) -> None:
     code = """
-import json, sys
+import json, os, sys
 from amazon_photos import AmazonPhotos
 
-cookies = json.loads(sys.argv[1])
-node_id = sys.argv[2]
-target_dir = sys.argv[3]
+cookies = json.loads(os.environ["APHACK_RUNTIME_COOKIES_JSON"])
+node_id = sys.argv[1]
+target_dir = sys.argv[2]
 ap = AmazonPhotos(cookies=cookies)
 ap.download([node_id], target_dir=target_dir)
 """
     proc = subprocess.run(
-        [sys.executable, "-c", code, json.dumps(cookies), node_id, target_dir],
+        [sys.executable, "-c", code, node_id, target_dir],
+        env=_subprocess_env(cookies),
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     if proc.returncode != 0:
         err_msg = (proc.stderr or proc.stdout or "").strip()
