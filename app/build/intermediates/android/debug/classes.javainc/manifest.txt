@@ -1,0 +1,46 @@
+f	1
+ctx	4a36512d9d0f21dd02e0ac8e688a7e3d
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/Constants.java	1765	1798113860966	1798114228186	6404a72e129f985e368859a5dd79f2c5
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/MediaNode.java	384	1798113860982	1798114228187	9e45fc467f6ca017001db85e8c0cdc5d
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/FolderNode.java	461	1798113768478	1798113862334	ecc3b0f190d6f5fd2697d1198355f71a
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/UsageStat.java	541	1798113780022	1798113862334	4b02fd557e0e0621a32590f4dd218e51
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/RgbCodec.java	13331	1798316033416	1798316036819	b5a378646a5c07b33f3dbfe0a865b300
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/TreeHelper.java	3498	1798113860986	1798114228187	f079b7fe6d4c20cc646cbe70d2c2f511
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/MainActivity.java	54843	1798373210190	1798373211826	4262918e03f8ef2bf7a264215ffeecaa
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/AmazonPhotosClient.java	39817	1798371730678	1798372193126	bbf0807466f8b8fe5cda3bf65017f4a8
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/TransferForegroundService.java	7077	1798372190782	1798372193126	911fb56e5fd0a1595f061d619b1e87d5
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/build/intermediates/android/debug/gen-build-config/com/robert/aphack/BuildConfig.java	441	1798113531066	1798113862336	e033f14ba6ad31e790d0598a60359355
+s	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/build/intermediates/android/debug/gen/com/robert/aphack/Manifest.java	419	1798373012346	1798373211828	544c7bf6840f0f8985d2023559483b06
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/RgbCodec.java	com/robert/aphack/RgbCodec$ProgressCallback.class,com/robert/aphack/RgbCodec$EncodedChunk.class,com/robert/aphack/RgbCodec.class,com/robert/aphack/RgbCodec$HeaderInfo.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/TransferForegroundService.java	com/robert/aphack/TransferForegroundService.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/build/intermediates/android/debug/gen-build-config/com/robert/aphack/BuildConfig.java	com/robert/aphack/BuildConfig.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/MainActivity.java	com/robert/aphack/MainActivity$FileAdapter.class,com/robert/aphack/MainActivity$FileAdapter$ViewHolder.class,com/robert/aphack/MainActivity.class,com/robert/aphack/MainActivity$1.class,com/robert/aphack/MainActivity$2.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/Constants.java	com/robert/aphack/Constants.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/UsageStat.java	com/robert/aphack/models/UsageStat.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/AmazonPhotosClient.java	com/robert/aphack/AmazonPhotosClient.class,com/robert/aphack/AmazonPhotosClient$1.class,com/robert/aphack/AmazonPhotosClient$AlbumEntry.class,com/robert/aphack/AmazonPhotosClient$LogListener.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/build/intermediates/android/debug/gen/com/robert/aphack/Manifest.java	com/robert/aphack/Manifest$permission.class,com/robert/aphack/Manifest.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/MediaNode.java	com/robert/aphack/models/MediaNode.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/TreeHelper.java	com/robert/aphack/TreeHelper.class
+o	/storage/emulated/0/Android/data/com.tyron.code/files/codeassist/projects/aphack/app/src/main/java/com/robert/aphack/models/FolderNode.java	com/robert/aphack/models/FolderNode.class
+a	com/robert/aphack/AmazonPhotosClient$1.class	0cc465f42486043ebfd39ba0be92854d	L	1
+a	com/robert/aphack/AmazonPhotosClient$AlbumEntry.class	de71bff3f9c2a6eabd85f9cef7412068	N	AlbumEntry
+a	com/robert/aphack/AmazonPhotosClient$LogListener.class	d0544814edc1bed6a38f7e20090135c6	N	LogListener
+a	com/robert/aphack/AmazonPhotosClient.class	91aed5e04ee5380a3cbb60ca2970b42f	N	AmazonPhotosClient
+a	com/robert/aphack/BuildConfig.class	612ace0e5af0d307d390f6fd1e8d4505	N	BuildConfig
+a	com/robert/aphack/Constants.class	d709450cce307db0b95f9fb1ef7b65f0	N	Constants
+a	com/robert/aphack/MainActivity$1.class	a1b889a13ddb3707da932b984bc3351a	L	1
+a	com/robert/aphack/MainActivity$2.class	d47f27ed5998774f1b32840ee387501f	L	2
+a	com/robert/aphack/MainActivity$FileAdapter$ViewHolder.class	972159efbaed47ed184e54614200ed34	N	ViewHolder
+a	com/robert/aphack/MainActivity$FileAdapter.class	488b66b39f37ed64c6462ebce7e2848a	L	FileAdapter
+a	com/robert/aphack/MainActivity.class	4bd08f773b61630392a60cb3b20a41b9	N	MainActivity
+a	com/robert/aphack/Manifest$permission.class	a7fbc04347b8245231fc7a19c72ec64a	N	permission
+a	com/robert/aphack/Manifest.class	21f7b7c0cb3ed2f7d89afb909a1d84ef	N	Manifest
+a	com/robert/aphack/RgbCodec$EncodedChunk.class	da025f9e7e1a946cb7ef196b19fd9823	N	EncodedChunk
+a	com/robert/aphack/RgbCodec$HeaderInfo.class	b8e5cc923af9fd3bfdb4735e272e35b1	N	HeaderInfo
+a	com/robert/aphack/RgbCodec$ProgressCallback.class	742544f3a3373af96c2b08b39efd785f	N	ProgressCallback
+a	com/robert/aphack/RgbCodec.class	03d93e28c6dd6395bef32376d0949529	N	RgbCodec
+a	com/robert/aphack/TransferForegroundService.class	13f405743c603ce4d73c8a9703027c9f	N	TransferForegroundService
+a	com/robert/aphack/TreeHelper.class	4cb2522473a387085c90ea467d558205	N	TreeHelper
+a	com/robert/aphack/models/FolderNode.class	c1325c8a512286d603c96570f588b1be	N	FolderNode
+a	com/robert/aphack/models/MediaNode.class	bbcf0bae51f047c9e7d8aa87bf77e50b	N	MediaNode
+a	com/robert/aphack/models/UsageStat.class	2412546de9e72cfb7291565c107b734a	N	UsageStat
